@@ -1,0 +1,17 @@
+{
+  "name": "agrotrace-api",
+  "version": "1.0.0",
+  "description": "API do AgroTrace: rastreabilidade agrícola com cadeia de hashes SHA-256",
+  "main": "dist/server.js",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js"
+  },
+  "author": "Guilherme Pereira, Arthur Cartana e Pedro Henrique",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}
