@@ -1,0 +1,17 @@
+{
+  "name": "agrotrace-web",
+  "version": "1.0.0",
+  "description": "PWA do AgroTrace: registro offline de manejos e página pública do lote",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "author": "Guilherme Pereira, Arthur Cartana e Pedro Henrique",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}
