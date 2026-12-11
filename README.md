@@ -68,7 +68,53 @@ agrotrace/
 
    O `02_gatilhos.sql` pode ser executado de novo a qualquer momento, por exemplo para recriar os gatilhos depois dos testes T2 e T8.
 
-3. API: *(etapa 3)*
+3. Rodar a API:
+
+   1. Instalar as dependências:
+
+      ```powershell
+      cd api
+      npm install
+      ```
+
+   2. Criar o `.env` a partir do modelo:
+
+      ```powershell
+      Copy-Item .env.example .env
+      ```
+
+      No `.env`, preencher `DB_PASSWORD` com a senha do MySQL e `JWT_SECRET` com um texto aleatório gerado por:
+
+      ```powershell
+      node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+      ```
+
+      O `.env` nunca vai para o GitHub. Se alguma variável estiver faltando ou errada, a API não liga e mostra qual é.
+
+   3. Ligar a API em modo de desenvolvimento:
+
+      ```powershell
+      npm run dev
+      ```
+
+      O terminal mostra `API do AgroTrace rodando em http://localhost:3333`. Para desligar, `Ctrl+C`.
+
+   4. Abrir <http://localhost:3333/saude> no navegador:
+
+      | Resposta | Significado |
+      |---|---|
+      | `{"api":"ok","banco":"ok"}` | API e banco funcionando |
+      | `{"api":"ok","banco":"indisponível"}` (HTTP 503) | API no ar, mas sem acesso ao MySQL: conferir o serviço e o `.env` |
+      | página não abre | API desligada ou em outra porta |
+
+   Scripts da API:
+
+   | Comando | O que faz |
+   |---|---|
+   | `npm run dev` | liga a API e reinicia sozinha a cada alteração no código |
+   | `npm run build` | compila o TypeScript para a pasta `dist/` |
+   | `npm start` | roda a versão compilada (`dist/server.js`) |
+
 4. Front-end: *(etapa 11)*
 5. Testar no celular com túnel HTTPS: *(etapa 12)*
 
