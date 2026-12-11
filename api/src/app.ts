@@ -1,0 +1,23 @@
+import express from 'express';
+import cors from 'cors';
+import { env } from './config/env';
+import { pool } from './config/db';
+import { rotaNaoEncontrada, tratarErros } from './middlewares/erros';
+
+export const app = express();
+
+app.use(cors({ origin: env.WEB_URL }));
+app.use(express.json());
+
+app.get('/saude', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ api: 'ok', banco: 'ok' });
+  } catch (erro) {
+    console.error(erro);
+    res.status(503).json({ api: 'ok', banco: 'indisponível' });
+  }
+});
+
+app.use(rotaNaoEncontrada);
+app.use(tratarErros);
