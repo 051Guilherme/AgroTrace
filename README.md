@@ -39,7 +39,7 @@ agrotrace/
 ## Pré-requisitos
 
 - [Node.js](https://nodejs.org/) 20 ou mais recente (a equipe usa a versão 24). Confira com `node -v`.
-- [MySQL Server](https://dev.mysql.com/downloads/mysql/) 8 e o [MySQL Workbench](https://dev.mysql.com/downloads/workbench/) para rodar os scripts e ver as tabelas.
+- [MySQL Server](https://dev.mysql.com/downloads/mysql/) 8 ou mais recente (a equipe usa a versão 26) e o [MySQL Workbench](https://dev.mysql.com/downloads/workbench/) para rodar os scripts e ver as tabelas.
 - Git.
 
 ## Como rodar
@@ -53,7 +53,21 @@ agrotrace/
    cd AgroTrace
    ```
 
-2. Banco de dados: *(etapa 2)*
+2. Criar o banco de dados no MySQL Workbench:
+
+   1. Abrir a conexão local (`localhost`, porta `3306`, usuário `root`).
+   2. *File → Open SQL Script* → `api/database/01_tabelas.sql` → executar (⚡).
+   3. *File → Open SQL Script* → `api/database/02_gatilhos.sql` → executar (⚡).
+   4. Em *Schemas*, clicar em 🔄: o banco `agrotrace` aparece com 7 tabelas e, em `eventos_lote → Triggers`, os 2 gatilhos.
+
+   O `01_tabelas.sql` dá erro se as tabelas já existirem. Para recriar tudo do zero (apaga todos os dados):
+
+   ```sql
+   DROP DATABASE agrotrace;
+   ```
+
+   O `02_gatilhos.sql` pode ser executado de novo a qualquer momento, por exemplo para recriar os gatilhos depois dos testes T2 e T8.
+
 3. API: *(etapa 3)*
 4. Front-end: *(etapa 11)*
 5. Testar no celular com túnel HTTPS: *(etapa 12)*
