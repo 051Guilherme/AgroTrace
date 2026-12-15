@@ -5,8 +5,7 @@ Rastreabilidade agrícola **offline-first** com integridade verificável por enc
 Projeto Integrador do curso Técnico em Desenvolvimento de Sistemas – SENAC RS, São Leopoldo (2026).
 Equipe: Guilherme Pereira, Arthur Cartana e Pedro Henrique.
 
-A especificação completa está no artigo [`AgroTrace_Artigo_Cientifico.docx`](AgroTrace_Artigo_Cientifico.docx). As regras de desenvolvimento estão no [`CLAUDE.md`](CLAUDE.md).
-
+A especificação completa está no artigo [`AgroTrace_Artigo_Cientifico.docx`](AgroTrace_Artigo_Cientifico.docx).
 ## O que o sistema faz
 
 - Uma **propriedade** reúne várias pessoas (os **membros**). Quem cria a propriedade é **dono** e convida os outros por um código.
@@ -28,7 +27,6 @@ A especificação completa está no artigo [`AgroTrace_Artigo_Cientifico.docx`](
 ```
 agrotrace/
 ├── README.md                        → este arquivo
-├── CLAUDE.md                        → regras do projeto (para a equipe e para o Claude Code)
 ├── AgroTrace_Artigo_Cientifico.docx → especificação do projeto
 ├── api/                             → back-end (rota → middleware → controller → service → banco)
 │   ├── database/                    → scripts SQL e seed
