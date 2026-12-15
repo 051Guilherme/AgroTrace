@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { gerar } from '../controllers/convite.controller';
-import { criar, editar, listar, listarMembros, mudarPapel, removerMembro } from '../controllers/propriedade.controller';
+import { criar, editar, listar, listarMembros, listarTalhoes, mudarPapel, removerMembro } from '../controllers/propriedade.controller';
 import { autenticar } from '../middlewares/autenticar';
 import { validar } from '../middlewares/validar';
 import { esquemaEdicaoPropriedade, esquemaNovaPropriedade, esquemaPapel } from '../schemas/propriedade.schema';
@@ -18,3 +18,5 @@ rotasPropriedades.patch('/:id/membros/:usuarioId', validar(esquemaPapel), mudarP
 rotasPropriedades.delete('/:id/membros/:usuarioId', removerMembro);
 
 rotasPropriedades.post('/:id/convites', gerar);
+
+rotasPropriedades.get('/:id/talhoes', listarTalhoes);
