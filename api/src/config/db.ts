@@ -1,4 +1,4 @@
-import mysql from 'mysql2/promise';
+import mysql, { PoolConnection } from 'mysql2/promise';
 import { env } from './env';
 
 export const pool = mysql.createPool({
@@ -17,3 +17,19 @@ export const pool = mysql.createPool({
 pool.on('connection', (conexao) => {
   conexao.query("SET time_zone = '+00:00'");
 });
+
+export async function emTransacao<T>(tarefa: (conexao: PoolConnection) => Promise<T>) {
+  const conexao = await pool.getConnection();
+
+  try {
+    await conexao.beginTransaction();
+    const resultado = await tarefa(conexao);
+    await conexao.commit();
+    return resultado;
+  } catch (erro) {
+    await conexao.rollback();
+    throw erro;
+  } finally {
+    conexao.release();
+  }
+}
