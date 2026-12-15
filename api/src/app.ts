@@ -5,6 +5,7 @@ import { pool } from './config/db';
 import { rotaNaoEncontrada, tratarErros } from './middlewares/erros';
 import { rotasAuth } from './routes/auth.routes';
 import { rotasConvites } from './routes/convites.routes';
+import { rotasLotes } from './routes/lotes.routes';
 import { rotasPropriedades } from './routes/propriedades.routes';
 
 export const app = express();
@@ -25,6 +26,7 @@ app.get('/saude', async (req, res) => {
 app.use('/auth', rotasAuth);
 app.use('/propriedades', rotasPropriedades);
 app.use('/convites', rotasConvites);
+app.use('/lotes', rotasLotes);
 
 app.use(rotaNaoEncontrada);
 app.use(tratarErros);
