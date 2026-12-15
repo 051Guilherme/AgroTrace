@@ -36,3 +36,9 @@ export const removerMembro: RequestHandler = async (req, res) => {
   await membroService.remover(id, req.usuarioId, usuarioId);
   res.status(204).end();
 };
+
+export const listarTalhoes: RequestHandler = async (req, res) => {
+  const { id } = esquemaParamsPropriedade.parse(req.params);
+  const talhoes = await propriedadeService.listarTalhoes(id, req.usuarioId);
+  res.json(talhoes);
+};

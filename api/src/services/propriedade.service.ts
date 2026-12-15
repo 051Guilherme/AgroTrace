@@ -1,7 +1,17 @@
 import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { emTransacao, pool } from '../config/db';
 import { DadosEdicaoPropriedade, DadosNovaPropriedade, Papel } from '../schemas/propriedade.schema';
-import { exigirDono } from './membro.service';
+import { exigirDono, exigirMembro } from './membro.service';
+
+interface LinhaTalhao extends RowDataPacket {
+  id: number;
+  client_uuid: string;
+  nome: string;
+  latitude: string;
+  longitude: string;
+  criado_em: Date;
+  total_lotes: number;
+}
 
 interface LinhaPropriedade extends RowDataPacket {
   id: number;
@@ -74,4 +84,27 @@ export async function editar(propriedadeId: number, dados: DadosEdicaoPropriedad
   );
 
   return buscar(propriedadeId, usuarioId);
+}
+
+export async function listarTalhoes(propriedadeId: number, usuarioId: number) {
+  await exigirMembro(propriedadeId, usuarioId);
+
+  const [linhas] = await pool.execute<LinhaTalhao[]>(
+    `SELECT t.id, t.client_uuid, t.nome, t.latitude, t.longitude, t.criado_em, COUNT(l.id) AS total_lotes
+       FROM talhoes t
+       LEFT JOIN lotes l ON l.talhao_id = t.id
+      WHERE t.propriedade_id = ?
+      GROUP BY t.id
+      ORDER BY t.nome`,
+    [propriedadeId],
+  );
+  return linhas.map((linha) => ({
+    id: linha.id,
+    client_uuid: linha.client_uuid,
+    nome: linha.nome,
+    latitude: Number(linha.latitude),
+    longitude: Number(linha.longitude),
+    criado_em: linha.criado_em,
+    total_lotes: Number(linha.total_lotes),
+  }));
 }
