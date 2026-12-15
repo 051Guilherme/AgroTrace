@@ -3,6 +3,7 @@ import cors from 'cors';
 import { env } from './config/env';
 import { pool } from './config/db';
 import { rotaNaoEncontrada, tratarErros } from './middlewares/erros';
+import { rotasAuth } from './routes/auth.routes';
 
 export const app = express();
 
@@ -18,6 +19,8 @@ app.get('/saude', async (req, res) => {
     res.status(503).json({ api: 'ok', banco: 'indisponível' });
   }
 });
+
+app.use('/auth', rotasAuth);
 
 app.use(rotaNaoEncontrada);
 app.use(tratarErros);
