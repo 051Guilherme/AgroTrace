@@ -131,6 +131,37 @@ $corpo = @{ nome = "Pedro Henrique"; email = "pedro@exemplo.com"; senha = "minha
 Invoke-RestMethod -Method Post -Uri http://localhost:3333/auth/cadastro -ContentType "application/json" -Body $corpo
 ```
 
+### Propriedades, membros e convites
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `GET /propriedades` | — | lista de `{ id, nome, municipio, exibir_localizacao, papel }` das propriedades do usuário |
+| `POST /propriedades` | `{ nome, municipio, exibir_localizacao? }` | 201 com a propriedade; quem criou vira `dono` |
+| `PATCH /propriedades/:id` | um ou mais campos | a propriedade alterada |
+| `GET /propriedades/:id/membros` | — | lista de `{ usuario_id, nome, papel, entrou_em }`, donos primeiro |
+| `PATCH /propriedades/:id/membros/:usuarioId` | `{ papel: "dono" \| "membro" }` | `{ usuario_id, papel }` |
+| `DELETE /propriedades/:id/membros/:usuarioId` | — | 204 |
+| `POST /propriedades/:id/convites` | — | 201 com `{ codigo: "K7PM-2XQA", expira_em }` |
+| `POST /convites/aceitar` | `{ codigo }` (com ou sem hífen, maiúsculas ou minúsculas) | a propriedade, com papel `membro` |
+
+| Situação | Resposta |
+|---|---|
+| Propriedade de que o usuário não participa | 404 "Propriedade não encontrada." (não revela que ela existe) |
+| Membro tenta uma ação de dono | 403 |
+| Rebaixar ou remover o último dono | 409 "A propriedade precisa ter pelo menos um dono." |
+| Código inexistente | 404 |
+| Quem já é membro usa um código | 409 "Você já é membro desta propriedade." |
+| Código já usado ou expirado | 410, pedindo um novo código ao dono |
+
+Para testar no PowerShell, depois de fazer login (troque o token e o id):
+
+```powershell
+$cab = @{ Authorization = "Bearer COLE_O_TOKEN_AQUI" }
+$corpo = @{ nome = "Sítio Boa Vista"; municipio = "São Leopoldo" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:3333/propriedades -Headers $cab -ContentType "application/json; charset=utf-8" -Body $corpo
+Invoke-RestMethod -Method Post -Uri http://localhost:3333/propriedades/1/convites -Headers $cab
+```
+
 ## Pré-requisitos
 
 - [Node.js](https://nodejs.org/) 20 ou mais recente (a equipe usa a versão 24). Confira com `node -v`.
