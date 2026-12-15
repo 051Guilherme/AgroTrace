@@ -7,7 +7,13 @@ export const pool = mysql.createPool({
   user: env.DB_USER,
   password: env.DB_PASSWORD,
   database: env.DB_NAME,
-  ssl: { rejectUnauthorized: false },
+  ssl: env.DB_SSL ? { rejectUnauthorized: true } : undefined,
+  allowPublicKeyRetrieval: !env.DB_SSL,
+  timezone: 'Z',
   waitForConnections: true,
   connectionLimit: 10,
+});
+
+pool.on('connection', (conexao) => {
+  conexao.query("SET time_zone = '+00:00'");
 });

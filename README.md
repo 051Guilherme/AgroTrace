@@ -5,15 +5,16 @@ Rastreabilidade agrícola **offline-first** com integridade verificável por enc
 Projeto Integrador do curso Técnico em Desenvolvimento de Sistemas – SENAC RS, São Leopoldo (2026).
 Equipe: Guilherme Pereira, Arthur Cartana e Pedro Henrique.
 
-A especificação completa está no artigo [`AgroTrace_Artigo_Cientifico.docx`](AgroTrace_Artigo_Cientifico.docx).
+A especificação completa está no artigo [`AgroTrace_Artigo_Cientifico.docx`](AgroTrace_Artigo_Cientifico.docx). As regras de desenvolvimento estão no [`CLAUDE.md`](CLAUDE.md).
 
 ## O que o sistema faz
 
-- O **produtor** registra os manejos do lote (plantio, adubação, irrigação, defensivo, colheita, outro) no celular, **mesmo sem internet**, e sincroniza quando houver sinal.
-- Cada evento recebe um hash: `hash_atual = SHA-256(hash_anterior + dados_canonicos)`. Alterar um registro antigo quebra a cadeia, e a verificação aponta onde.
+- Uma **propriedade** reúne várias pessoas (os **membros**). Quem cria a propriedade é **dono** e convida os outros por um código.
+- Cada membro, no próprio celular e **mesmo sem internet**, cria talhões e lotes e registra os manejos (plantio, adubação, irrigação, defensivo, colheita, outro). Tudo vai para uma fila e é enviado quando houver sinal.
+- Cada evento guarda **quem fez** o manejo e recebe um hash: `hash_atual = SHA-256(hash_anterior + dados_canonicos)`. Alterar um registro antigo quebra a cadeia, e a verificação aponta onde.
 - Erros não são apagados: são corrigidos por um evento de **correção**, e o original continua visível.
-- Após cada sincronização, o produtor recebe por **e-mail** o hash mais recente de cada lote alterado (uma cópia fora do servidor).
-- Cada lote gera uma **etiqueta com QR Code**. O **consumidor** lê o código e vê uma página pública com a linha do tempo, o mapa com a localização aproximada e o selo de integridade.
+- Após cada sincronização, os **donos** recebem por **e-mail** o hash mais recente de cada lote alterado (uma cópia fora do servidor).
+- Cada lote sincronizado gera uma **etiqueta com QR Code**. O **consumidor** lê o código e vê uma página pública com a linha do tempo, o mapa com a localização aproximada e o selo de integridade, sem nomes de quem trabalha na propriedade.
 
 ## Tecnologias
 
@@ -27,6 +28,7 @@ A especificação completa está no artigo [`AgroTrace_Artigo_Cientifico.docx`](
 ```
 agrotrace/
 ├── README.md                        → este arquivo
+├── CLAUDE.md                        → regras do projeto (para a equipe e para o Claude Code)
 ├── AgroTrace_Artigo_Cientifico.docx → especificação do projeto
 ├── api/                             → back-end (rota → middleware → controller → service → banco)
 │   ├── database/                    → scripts SQL e seed
@@ -36,10 +38,80 @@ agrotrace/
     └── src/                         → telas, componentes e serviços
 ```
 
+## Modelo de dados
+
+```
+usuarios ──< membros_propriedade >── propriedades ──< talhoes ──< lotes ──< eventos_lote
+   │              (papel: dono/membro)     │                          │
+   └── autor dos eventos, criador          └──< convites              ├──< etiquetas
+       de talhões, lotes e convites                                   └──< verificacoes_integridade
+```
+
+| Tabela | Destaques |
+|---|---|
+| `usuarios` | nome, e-mail único e senha em bcrypt |
+| `propriedades` | nome, município, `exibir_localizacao` e `criado_por` |
+| `membros_propriedade` | quem participa de cada propriedade e com qual papel (`dono` ou `membro`) |
+| `convites` | código de 8 caracteres, válido por 7 dias e de uso único |
+| `talhoes`, `lotes` | `client_uuid` gerado no celular (podem ser criados offline) e `criado_por`; o lote recebe o `token_publico` do QR Code no servidor |
+| `eventos_lote` | `autor_id`, sequência e hash da cadeia; conteúdo só em `dados_canonicos`; nunca alterado nem apagado (gatilhos) |
+
+Texto canônico de cada evento (sempre nesta ordem, ausente = `null`):
+
+```
+lote_uuid, client_uuid, autor_id, tipo, corrige_evento_uuid, data_evento, descricao, quantidade, unidade, latitude, longitude, motivo
+```
+
+`data_evento` vai sempre em UTC, no formato ISO 8601 (`2026-12-15T14:30:00.000Z`). Por isso a API grava e lê todas as datas do banco em UTC.
+
+## Membros e convites
+
+| Ação | Dono | Membro |
+|---|:---:|:---:|
+| Ver talhões, lotes e histórico da propriedade | ✅ | ✅ |
+| Criar talhões e lotes e registrar manejos (também offline) | ✅ | ✅ |
+| Editar a propriedade | ✅ | |
+| Gerar convites, mudar o papel e remover membros | ✅ | |
+| Receber o e-mail com o hash após a sincronização | ✅ | |
+
+Fluxo do convite (exige internet):
+
+1. O dono toca em **Gerar convite** e recebe um código como `K7PM-2XQA`, válido por 7 dias.
+2. O dono passa o código para a outra pessoa (pessoalmente, por mensagem...).
+3. A pessoa cria a conta, entra e toca em **Entrar com código**.
+4. A API confere o código e coloca a pessoa na propriedade como `membro`. O código não pode ser usado de novo.
+
+O código usa só caracteres fáceis de ler (sem `0`/`O` e `1`/`I`). Código inexistente, expirado ou já usado é recusado com uma mensagem clara. A propriedade sempre tem pelo menos um dono.
+
+## Funcionamento offline
+
+- **Precisam de internet:** cadastro, login, criar propriedade, gerar e aceitar convite e gerenciar membros.
+- **Funcionam sem internet:** criar talhão, criar lote e registrar manejos. Tudo entra numa fila no celular e é enviado pelo `POST /sync` quando houver sinal.
+- A etiqueta com QR Code só aparece depois que o lote sincroniza, porque o código público é gerado no servidor. Antes disso a tela mostra "Etiqueta disponível após sincronizar".
+- Se o envio falhar (sem rede ou login vencido), a fila nunca é apagada. Itens recusados pela API (por exemplo, de quem foi removido da propriedade) saem da fila e aparecem como "não enviados", com o motivo.
+- Duas pessoas registrando no mesmo lote não é conflito: cada evento entra na cadeia na ordem de chegada, e a linha do tempo é ordenada pela data do manejo.
+
+## Rotas da API
+
+| Rota | Acesso |
+|---|---|
+| `POST /auth/cadastro`, `POST /auth/login` | público |
+| `GET /propriedades`, `POST /propriedades` | usuário |
+| `PATCH /propriedades/:id` | dono |
+| `GET /propriedades/:id/membros` | membro |
+| `PATCH /propriedades/:id/membros/:usuarioId` (papel), `DELETE /propriedades/:id/membros/:usuarioId` | dono |
+| `POST /propriedades/:id/convites` | dono |
+| `POST /convites/aceitar` | usuário |
+| `GET /propriedades/:id/talhoes`, `GET /lotes`, `GET /lotes/:id` | membro |
+| `GET /sync`, `POST /sync` | usuário (cada item conferido) |
+| `GET /lotes/:id/verificar`, `GET /lotes/:id/etiqueta` | membro |
+| `GET /publico/lotes/:token` | público |
+| `GET /saude` | público |
+
 ## Pré-requisitos
 
 - [Node.js](https://nodejs.org/) 20 ou mais recente (a equipe usa a versão 24). Confira com `node -v`.
-- [MySQL Server](https://dev.mysql.com/downloads/mysql/) 8 ou mais recente (a equipe usa a versão 26) e o [MySQL Workbench](https://dev.mysql.com/downloads/workbench/) para rodar os scripts e ver as tabelas.
+- [MySQL Server](https://dev.mysql.com/downloads/mysql/) 26.10 (versão usada pela equipe) e o [MySQL Workbench](https://dev.mysql.com/downloads/workbench/) para rodar os scripts e ver as tabelas.
 - Git.
 
 ## Como rodar
@@ -58,15 +130,17 @@ agrotrace/
    1. Abrir a conexão local (`localhost`, porta `3306`, usuário `root`).
    2. *File → Open SQL Script* → `api/database/01_tabelas.sql` → executar (⚡).
    3. *File → Open SQL Script* → `api/database/02_gatilhos.sql` → executar (⚡).
-   4. Em *Schemas*, clicar em 🔄: o banco `agrotrace` aparece com 7 tabelas e, em `eventos_lote → Triggers`, os 2 gatilhos.
+   4. Em *Schemas*, clicar em 🔄: o banco `agrotrace` aparece com 9 tabelas e, em `eventos_lote → Triggers`, os 2 gatilhos.
 
-   O `01_tabelas.sql` dá erro se as tabelas já existirem. Para recriar tudo do zero (apaga todos os dados):
+   > **Quem já tinha o banco do modelo antigo** (com a tabela `produtores`) precisa apagá-lo e criar de novo, rodando antes dos scripts:
+   >
+   > ```sql
+   > DROP DATABASE agrotrace;
+   > ```
+   >
+   > Isso apaga todos os dados. Ainda não há dados reais, então não se perde nada.
 
-   ```sql
-   DROP DATABASE agrotrace;
-   ```
-
-   O `02_gatilhos.sql` pode ser executado de novo a qualquer momento, por exemplo para recriar os gatilhos depois dos testes T2 e T8.
+   O `01_tabelas.sql` dá erro se as tabelas já existirem. O `02_gatilhos.sql` pode ser executado de novo a qualquer momento, por exemplo para recriar os gatilhos depois dos testes T2 e T8.
 
 3. Rodar a API:
 
@@ -90,6 +164,8 @@ agrotrace/
       ```
 
       O `.env` nunca vai para o GitHub. Se alguma variável estiver faltando ou errada, a API não liga e mostra qual é.
+
+      `DB_SSL` fica `false` com o MySQL na mesma máquina. Use `true` só com um servidor MySQL remoto que tenha certificado válido: aí a conexão é criptografada e o certificado é conferido.
 
    3. Ligar a API em modo de desenvolvimento:
 
@@ -115,9 +191,20 @@ agrotrace/
    | `npm run build` | compila o TypeScript para a pasta `dist/` |
    | `npm start` | roda a versão compilada (`dist/server.js`) |
 
-4. Front-end: *(etapa 11)*
-5. Testar no celular com túnel HTTPS: *(etapa 12)*
+4. Front-end: *(etapa 12)*
+5. Testar no celular com túnel HTTPS: *(etapa 13)*
 
 ## Testes
 
-Os testes T1 a T9 da seção 5.1 do artigo são a referência de "pronto". O roteiro de cada um será escrito na etapa 13.
+Os testes T1 a T11 da seção 5.1 do artigo são a referência de "pronto". O roteiro de cada um será escrito na etapa 14.
+
+## Limitações conhecidas
+
+- O aceite de convite não limita o número de tentativas. Com 32⁸ (cerca de 1 trilhão) de códigos possíveis e validade de 7 dias, o risco é baixo.
+- O `GET /sync` devolve todo o histórico das propriedades do usuário, o que cresce com o tempo.
+
+## Trabalhos futuros
+
+- Compartilhar um lote entre celulares pelo QR Code, sem internet.
+- Limite de tentativas no aceite de convite.
+- Sincronização incremental (só o que mudou desde o último `GET /sync`).
