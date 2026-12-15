@@ -5,8 +5,7 @@ Rastreabilidade agrícola **offline-first** com integridade verificável por enc
 Projeto Integrador do curso Técnico em Desenvolvimento de Sistemas – SENAC RS, São Leopoldo (2026).
 Equipe: Guilherme Pereira, Arthur Cartana e Pedro Henrique.
 
-A especificação completa está no artigo [`AgroTrace_Artigo_Cientifico.docx`](AgroTrace_Artigo_Cientifico.docx). As regras de desenvolvimento estão no [`CLAUDE.md`](CLAUDE.md).
-
+A especificação completa está no artigo [`AgroTrace_Artigo_Cientifico.docx`](AgroTrace_Artigo_Cientifico.docx).
 ## O que o sistema faz
 
 - Uma **propriedade** reúne várias pessoas (os **membros**). Quem cria a propriedade é **dono** e convida os outros por um código.
@@ -28,7 +27,6 @@ A especificação completa está no artigo [`AgroTrace_Artigo_Cientifico.docx`](
 ```
 agrotrace/
 ├── README.md                        → este arquivo
-├── CLAUDE.md                        → regras do projeto (para a equipe e para o Claude Code)
 ├── AgroTrace_Artigo_Cientifico.docx → especificação do projeto
 ├── api/                             → back-end (rota → middleware → controller → service → banco)
 │   ├── database/                    → scripts SQL e seed
@@ -107,6 +105,31 @@ O código usa só caracteres fáceis de ler (sem `0`/`O` e `1`/`I`). Código ine
 | `GET /lotes/:id/verificar`, `GET /lotes/:id/etiqueta` | membro |
 | `GET /publico/lotes/:token` | público |
 | `GET /saude` | público |
+
+### Cadastro e login
+
+`POST /auth/cadastro` recebe `{ "nome", "email", "senha" }` e `POST /auth/login` recebe `{ "email", "senha" }`. As duas respondem com o usuário e o token:
+
+```json
+{ "usuario": { "id": 1, "nome": "Pedro Henrique", "email": "pedro@exemplo.com" }, "token": "eyJhbGciOi..." }
+```
+
+| Regra | Detalhe |
+|---|---|
+| Nome | 2 a 120 caracteres (espaços nas pontas são removidos) |
+| E-mail | válido, guardado em minúsculas; repetido responde 409 |
+| Senha | 8 a 72 caracteres, guardada com bcrypt (nunca em texto) |
+| Login errado | 401 "E-mail ou senha incorretos.", sem dizer qual dos dois |
+| Token | JWT válido por 7 dias (`JWT_EXPIRES_IN`), com apenas o id do usuário |
+
+Nas rotas protegidas, o token vai no cabeçalho `Authorization: Bearer <token>`. Sem token, com token alterado ou vencido, a API responde 401 e o aplicativo pede um novo login.
+
+Para testar no PowerShell com a API ligada:
+
+```powershell
+$corpo = @{ nome = "Pedro Henrique"; email = "pedro@exemplo.com"; senha = "minha-senha-1" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:3333/auth/cadastro -ContentType "application/json" -Body $corpo
+```
 
 ## Pré-requisitos
 
