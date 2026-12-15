@@ -15,7 +15,10 @@ const esquemaEnv = z.object({
   DB_SSL: z.stringbool().default(false),
 
   JWT_SECRET: z.string().min(32),
-  JWT_EXPIRES_IN: z.string().min(1).default('7d'),
+  JWT_EXPIRES_IN: z
+    .string()
+    .regex(/^\d+[smhd]$/, 'Use um número seguido de s, m, h ou d, por exemplo 7d.')
+    .default('7d'),
 
   WEB_URL: z.url(),
 
