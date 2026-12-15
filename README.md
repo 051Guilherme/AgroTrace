@@ -162,6 +162,20 @@ Invoke-RestMethod -Method Post -Uri http://localhost:3333/propriedades -Headers 
 Invoke-RestMethod -Method Post -Uri http://localhost:3333/propriedades/1/convites -Headers $cab
 ```
 
+### Talhões, lotes e histórico
+
+| Rota | Resposta |
+|---|---|
+| `GET /propriedades/:id/talhoes` | `{ id, client_uuid, nome, latitude, longitude, criado_em, total_lotes }`, em ordem de nome |
+| `GET /lotes` (opcional: `?propriedade_id=1`) | lotes de todas as propriedades do usuário, com `talhao`, `propriedade` e `total_eventos`, os mais novos primeiro |
+| `GET /lotes/:id` | o lote com `token_publico`, `talhao`, `propriedade` (com o papel do usuário), `criado_por` e o `historico` |
+
+Cada item do `historico` traz `tipo`, `data_evento`, `autor` (`{ id, nome }`), `descricao`, `quantidade`, `unidade`, `latitude`, `longitude`, `motivo`, `sequencia` e `hash_atual`. Uma correção traz `corrige_evento_uuid`, e o evento corrigido lista as correções em `corrigido_por`.
+
+- O histórico é ordenado pela **data do manejo** (`data_evento`), e não pela ordem de chegada (`sequencia`).
+- Todo o conteúdo exibido é lido de `dados_canonicos`, o texto protegido pelo hash. As colunas da tabela servem só para ligar e ordenar.
+- Quem não participa da propriedade recebe 404, como se o lote não existisse.
+
 ## Pré-requisitos
 
 - [Node.js](https://nodejs.org/) 20 ou mais recente (a equipe usa a versão 24). Confira com `node -v`.
