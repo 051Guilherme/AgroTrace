@@ -106,6 +106,31 @@ O código usa só caracteres fáceis de ler (sem `0`/`O` e `1`/`I`). Código ine
 | `GET /publico/lotes/:token` | público |
 | `GET /saude` | público |
 
+### Cadastro e login
+
+`POST /auth/cadastro` recebe `{ "nome", "email", "senha" }` e `POST /auth/login` recebe `{ "email", "senha" }`. As duas respondem com o usuário e o token:
+
+```json
+{ "usuario": { "id": 1, "nome": "Pedro Henrique", "email": "pedro@exemplo.com" }, "token": "eyJhbGciOi..." }
+```
+
+| Regra | Detalhe |
+|---|---|
+| Nome | 2 a 120 caracteres (espaços nas pontas são removidos) |
+| E-mail | válido, guardado em minúsculas; repetido responde 409 |
+| Senha | 8 a 72 caracteres, guardada com bcrypt (nunca em texto) |
+| Login errado | 401 "E-mail ou senha incorretos.", sem dizer qual dos dois |
+| Token | JWT válido por 7 dias (`JWT_EXPIRES_IN`), com apenas o id do usuário |
+
+Nas rotas protegidas, o token vai no cabeçalho `Authorization: Bearer <token>`. Sem token, com token alterado ou vencido, a API responde 401 e o aplicativo pede um novo login.
+
+Para testar no PowerShell com a API ligada:
+
+```powershell
+$corpo = @{ nome = "Pedro Henrique"; email = "pedro@exemplo.com"; senha = "minha-senha-1" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:3333/auth/cadastro -ContentType "application/json" -Body $corpo
+```
+
 ## Pré-requisitos
 
 - [Node.js](https://nodejs.org/) 20 ou mais recente (a equipe usa a versão 24). Confira com `node -v`.
