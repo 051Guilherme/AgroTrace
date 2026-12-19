@@ -214,6 +214,23 @@ O `GET /sync` devolve, para cada propriedade do usuário:
 
 Com isso, o celular consegue mostrar tudo sem sinal.
 
+### Verificação da cadeia
+
+O `GET /lotes/:id/verificar` é só para membros. Ele relê os eventos do lote na ordem da `sequencia`, a partir dos 64 zeros, e confere cada elo:
+- a sequência é a esperada (1, 2, 3…), sem buracos;
+- o `hash_anterior` é o `hash_atual` do elo anterior;
+- o `hash_atual` é `SHA-256(hash_anterior + dados_canonicos)`, recalculado na hora.
+
+```json
+{ "verificacao_id": 7, "lote_id": 1, "integra": false, "sequencia_falha": 4,
+  "total_eventos": 11, "ultima_sequencia": 11, "ultimo_hash": "…", "verificado_em": "…" }
+```
+
+- A verificação para no primeiro elo que não confere e informa a sequência em `sequencia_falha`.
+- Toda verificação é gravada em `verificacoes_integridade`.
+- Um lote sem eventos é considerado íntegro.
+- Para detectar alguém que recalculou a cadeia inteira, compare o `ultimo_hash` com o hash recebido por e-mail (etapa 10).
+
 ## Pré-requisitos
 
 - [Node.js](https://nodejs.org/) 20 ou mais recente (a equipe usa a versão 24). Confira com `node -v`.

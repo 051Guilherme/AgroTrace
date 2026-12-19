@@ -1,8 +1,9 @@
-import { RowDataPacket } from 'mysql2/promise';
+import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { pool } from '../config/db';
 import { ErroApp } from '../middlewares/erros';
 import { Papel } from '../schemas/propriedade.schema';
 import { lerCanonico } from '../utils/canonico';
+import { calcularHash, HASH_INICIAL } from './hash.service';
 import { exigirMembro } from './membro.service';
 
 interface LinhaLoteResumo extends RowDataPacket {
@@ -180,5 +181,63 @@ export async function detalhar(loteId: number, usuarioId: number) {
       papel: lote.papel,
     },
     historico,
+  };
+}
+
+interface LinhaElo extends RowDataPacket {
+  sequencia: number;
+  dados_canonicos: string;
+  hash_anterior: string;
+  hash_atual: string;
+}
+
+export async function verificar(loteId: number, usuarioId: number) {
+  const [lotes] = await pool.execute<RowDataPacket[]>(
+    `SELECT l.id
+       FROM lotes l
+       JOIN talhoes t ON t.id = l.talhao_id
+       JOIN membros_propriedade m ON m.propriedade_id = t.propriedade_id AND m.usuario_id = ?
+      WHERE l.id = ?`,
+    [usuarioId, loteId],
+  );
+  if (!lotes[0]) {
+    throw new ErroApp(404, 'Lote não encontrado.');
+  }
+
+  const [elos] = await pool.execute<LinhaElo[]>(
+    'SELECT sequencia, dados_canonicos, hash_anterior, hash_atual FROM eventos_lote WHERE lote_id = ? ORDER BY sequencia',
+    [loteId],
+  );
+
+  let hashEsperado = HASH_INICIAL;
+  let sequenciaFalha: number | null = null;
+  for (const [indice, elo] of elos.entries()) {
+    const confere =
+      elo.sequencia === indice + 1 &&
+      elo.hash_anterior === hashEsperado &&
+      elo.hash_atual === calcularHash(hashEsperado, elo.dados_canonicos);
+    if (!confere) {
+      sequenciaFalha = elo.sequencia;
+      break;
+    }
+    hashEsperado = elo.hash_atual;
+  }
+
+  const integra = sequenciaFalha === null;
+  const [resultado] = await pool.execute<ResultSetHeader>(
+    'INSERT INTO verificacoes_integridade (lote_id, integra, sequencia_falha) VALUES (?, ?, ?)',
+    [loteId, integra, sequenciaFalha],
+  );
+
+  const ultimo = elos.at(-1);
+  return {
+    verificacao_id: resultado.insertId,
+    lote_id: loteId,
+    integra,
+    sequencia_falha: sequenciaFalha,
+    total_eventos: elos.length,
+    ultima_sequencia: ultimo?.sequencia ?? null,
+    ultimo_hash: ultimo?.hash_atual ?? null,
+    verificado_em: new Date(),
   };
 }
