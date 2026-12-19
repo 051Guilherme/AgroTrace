@@ -176,6 +176,44 @@ Cada item do `historico` traz `tipo`, `data_evento`, `autor` (`{ id, nome }`), `
 - Todo o conteúdo exibido é lido de `dados_canonicos`, o texto protegido pelo hash. As colunas da tabela servem só para ligar e ordenar.
 - Quem não participa da propriedade recebe 404, como se o lote não existisse.
 
+### Sincronização
+
+O `POST /sync` é a **única** rota que cria talhões, lotes e manejos, com ou sem internet no momento do registro. O celular manda a fila inteira:
+
+```json
+{
+  "talhoes": [{ "client_uuid": "…", "propriedade_id": 1, "nome": "Talhão Norte", "latitude": -29.7601234, "longitude": -51.1471234 }],
+  "lotes": [{ "client_uuid": "…", "talhao_uuid": "…", "cultura": "Alface", "variedade": "Crespa" }],
+  "eventos": [{
+    "client_uuid": "…", "lote_uuid": "…", "autor_id": 3, "tipo": "adubacao",
+    "data_evento": "2026-12-05T09:30:00.250Z", "quantidade": 100, "unidade": "kg"
+  }]
+}
+```
+
+- Processa talhões, depois lotes, depois eventos, **cada item na sua própria transação**. Um item com problema não derruba os outros.
+- A resposta vem item por item, com `client_uuid` e `status`:
+  - `aceito`: gravado agora;
+  - `ignorado`: já tinha chegado antes, nada é duplicado;
+  - `recusado`: não foi gravado, e o `motivo` explica por quê.
+- Lotes aceitos ou ignorados voltam com `id` e `token_publico`; eventos voltam com `sequencia` e `hash_atual`.
+- **Recusado** quando:
+  - a pessoa não é membro da propriedade ("Você não é mais membro desta propriedade.");
+  - o `autor_id` não é a pessoa conectada;
+  - o talhão ou o lote não existem;
+  - a correção aponta um manejo de outro lote ou chega sem `motivo`;
+  - algum campo é inválido.
+- Cada evento trava o lote e o último evento (`SELECT ... FOR UPDATE`), calcula a sequência e `hash_atual = SHA-256(hash_anterior + dados_canonicos)`. O primeiro evento do lote usa 64 zeros como hash anterior.
+- Uma correção pode apontar para um manejo que chegou antes no mesmo envio.
+- Limites: até 500 itens de cada tipo por envio e 1 MB no corpo.
+
+O `GET /sync` devolve, para cada propriedade do usuário:
+- membros, só com nome e papel;
+- talhões com a coordenada exata;
+- lotes com `token_publico`, `talhao_uuid` e o `historico` no mesmo formato do `GET /lotes/:id`.
+
+Com isso, o celular consegue mostrar tudo sem sinal.
+
 ## Pré-requisitos
 
 - [Node.js](https://nodejs.org/) 20 ou mais recente (a equipe usa a versão 24). Confira com `node -v`.

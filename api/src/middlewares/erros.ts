@@ -34,6 +34,11 @@ export const tratarErros: ErrorRequestHandler = (erro, req, res, next) => {
     return;
   }
 
+  if (erro.type === 'entity.too.large') {
+    res.status(413).json({ erro: 'Envio grande demais. Mande os itens em partes menores.' });
+    return;
+  }
+
   console.error(erro);
   res.status(500).json({ erro: 'Erro interno no servidor.' });
 };
