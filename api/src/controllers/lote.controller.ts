@@ -13,3 +13,9 @@ export const detalhar: RequestHandler = async (req, res) => {
   const lote = await loteService.detalhar(id, req.usuarioId);
   res.json(lote);
 };
+
+export const verificar: RequestHandler = async (req, res) => {
+  const { id } = esquemaParamsLote.parse(req.params);
+  const resultado = await loteService.verificar(id, req.usuarioId);
+  res.json(resultado);
+};
