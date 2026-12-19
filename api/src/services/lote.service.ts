@@ -37,7 +37,7 @@ interface LinhaLote extends RowDataPacket {
   papel: Papel;
 }
 
-interface LinhaEvento extends RowDataPacket {
+export interface LinhaEvento extends RowDataPacket {
   id: number;
   sequencia: number;
   sincronizado_em: Date;
@@ -103,6 +103,32 @@ async function buscarNomes(ids: number[]) {
   return nomes;
 }
 
+export async function montarHistorico(eventos: LinhaEvento[]) {
+  const lidos = eventos.map((evento) => ({ linha: evento, conteudo: lerCanonico(evento.dados_canonicos) }));
+  const nomes = await buscarNomes([...new Set(lidos.map((evento) => evento.conteudo.autor_id))]);
+
+  return lidos.map(({ linha, conteudo }) => ({
+    id: linha.id,
+    client_uuid: conteudo.client_uuid,
+    sequencia: linha.sequencia,
+    tipo: conteudo.tipo,
+    data_evento: conteudo.data_evento,
+    sincronizado_em: linha.sincronizado_em,
+    autor: { id: conteudo.autor_id, nome: nomes.get(conteudo.autor_id) ?? null },
+    descricao: conteudo.descricao,
+    quantidade: conteudo.quantidade,
+    unidade: conteudo.unidade,
+    latitude: conteudo.latitude,
+    longitude: conteudo.longitude,
+    motivo: conteudo.motivo,
+    corrige_evento_uuid: conteudo.corrige_evento_uuid,
+    corrigido_por: lidos
+      .filter((outro) => outro.conteudo.corrige_evento_uuid === conteudo.client_uuid)
+      .map((outro) => outro.conteudo.client_uuid),
+    hash_atual: linha.hash_atual,
+  }));
+}
+
 export async function detalhar(loteId: number, usuarioId: number) {
   const [linhas] = await pool.execute<LinhaLote[]>(
     `SELECT l.id, l.client_uuid, l.cultura, l.variedade, l.token_publico, l.criado_em,
@@ -131,29 +157,7 @@ export async function detalhar(loteId: number, usuarioId: number) {
     [loteId],
   );
 
-  const lidos = eventos.map((evento) => ({ linha: evento, conteudo: lerCanonico(evento.dados_canonicos) }));
-  const nomes = await buscarNomes([...new Set(lidos.map((evento) => evento.conteudo.autor_id))]);
-
-  const historico = lidos.map(({ linha, conteudo }) => ({
-    id: linha.id,
-    client_uuid: conteudo.client_uuid,
-    sequencia: linha.sequencia,
-    tipo: conteudo.tipo,
-    data_evento: conteudo.data_evento,
-    sincronizado_em: linha.sincronizado_em,
-    autor: { id: conteudo.autor_id, nome: nomes.get(conteudo.autor_id) ?? null },
-    descricao: conteudo.descricao,
-    quantidade: conteudo.quantidade,
-    unidade: conteudo.unidade,
-    latitude: conteudo.latitude,
-    longitude: conteudo.longitude,
-    motivo: conteudo.motivo,
-    corrige_evento_uuid: conteudo.corrige_evento_uuid,
-    corrigido_por: lidos
-      .filter((outro) => outro.conteudo.corrige_evento_uuid === conteudo.client_uuid)
-      .map((outro) => outro.conteudo.client_uuid),
-    hash_atual: linha.hash_atual,
-  }));
+  const historico = await montarHistorico(eventos);
 
   return {
     id: lote.id,

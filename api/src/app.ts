@@ -7,11 +7,12 @@ import { rotasAuth } from './routes/auth.routes';
 import { rotasConvites } from './routes/convites.routes';
 import { rotasLotes } from './routes/lotes.routes';
 import { rotasPropriedades } from './routes/propriedades.routes';
+import { rotasSync } from './routes/sync.routes';
 
 export const app = express();
 
 app.use(cors({ origin: env.WEB_URL }));
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 
 app.get('/saude', async (req, res) => {
   try {
@@ -27,6 +28,7 @@ app.use('/auth', rotasAuth);
 app.use('/propriedades', rotasPropriedades);
 app.use('/convites', rotasConvites);
 app.use('/lotes', rotasLotes);
+app.use('/sync', rotasSync);
 
 app.use(rotaNaoEncontrada);
 app.use(tratarErros);
