@@ -4,6 +4,7 @@ import { ErroApp } from '../middlewares/erros';
 import { Papel } from '../schemas/propriedade.schema';
 import { lerCanonico } from '../utils/canonico';
 import { calcularHash, HASH_INICIAL } from './hash.service';
+import { gerarQrCode, montarLinkPublico } from './qrcode.service';
 import { exigirMembro } from './membro.service';
 
 interface LinhaLoteResumo extends RowDataPacket {
@@ -204,6 +205,16 @@ export async function verificar(loteId: number, usuarioId: number) {
     throw new ErroApp(404, 'Lote não encontrado.');
   }
 
+  const cadeia = await conferirCadeia(loteId);
+  const [resultado] = await pool.execute<ResultSetHeader>(
+    'INSERT INTO verificacoes_integridade (lote_id, integra, sequencia_falha) VALUES (?, ?, ?)',
+    [loteId, cadeia.integra, cadeia.sequencia_falha],
+  );
+
+  return { verificacao_id: resultado.insertId, lote_id: loteId, ...cadeia, verificado_em: new Date() };
+}
+
+export async function conferirCadeia(loteId: number) {
   const [elos] = await pool.execute<LinhaElo[]>(
     'SELECT sequencia, dados_canonicos, hash_anterior, hash_atual FROM eventos_lote WHERE lote_id = ? ORDER BY sequencia',
     [loteId],
@@ -223,21 +234,51 @@ export async function verificar(loteId: number, usuarioId: number) {
     hashEsperado = elo.hash_atual;
   }
 
-  const integra = sequenciaFalha === null;
-  const [resultado] = await pool.execute<ResultSetHeader>(
-    'INSERT INTO verificacoes_integridade (lote_id, integra, sequencia_falha) VALUES (?, ?, ?)',
-    [loteId, integra, sequenciaFalha],
-  );
-
   const ultimo = elos.at(-1);
   return {
-    verificacao_id: resultado.insertId,
-    lote_id: loteId,
-    integra,
+    integra: sequenciaFalha === null,
     sequencia_falha: sequenciaFalha,
     total_eventos: elos.length,
     ultima_sequencia: ultimo?.sequencia ?? null,
     ultimo_hash: ultimo?.hash_atual ?? null,
-    verificado_em: new Date(),
+  };
+}
+
+interface LinhaEtiqueta extends RowDataPacket {
+  cultura: string;
+  variedade: string | null;
+  token_publico: string;
+  propriedade_nome: string;
+  municipio: string;
+}
+
+export async function gerarEtiqueta(loteId: number, usuarioId: number) {
+  const [lotes] = await pool.execute<LinhaEtiqueta[]>(
+    `SELECT l.cultura, l.variedade, l.token_publico, p.nome AS propriedade_nome, p.municipio
+       FROM lotes l
+       JOIN talhoes t ON t.id = l.talhao_id
+       JOIN propriedades p ON p.id = t.propriedade_id
+       JOIN membros_propriedade m ON m.propriedade_id = p.id AND m.usuario_id = ?
+      WHERE l.id = ?`,
+    [usuarioId, loteId],
+  );
+  const lote = lotes[0];
+  if (!lote) {
+    throw new ErroApp(404, 'Lote não encontrado.');
+  }
+
+  const link = montarLinkPublico(lote.token_publico);
+  const qrcode = await gerarQrCode(link);
+  const [resultado] = await pool.execute<ResultSetHeader>('INSERT INTO etiquetas (lote_id) VALUES (?)', [loteId]);
+
+  return {
+    etiqueta_id: resultado.insertId,
+    lote_id: loteId,
+    cultura: lote.cultura,
+    variedade: lote.variedade,
+    propriedade: { nome: lote.propriedade_nome, municipio: lote.municipio },
+    link,
+    qrcode,
+    gerada_em: new Date(),
   };
 }
