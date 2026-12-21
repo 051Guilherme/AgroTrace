@@ -7,6 +7,7 @@ import { rotasAuth } from './routes/auth.routes';
 import { rotasConvites } from './routes/convites.routes';
 import { rotasLotes } from './routes/lotes.routes';
 import { rotasPropriedades } from './routes/propriedades.routes';
+import { rotasPublico } from './routes/publico.routes';
 import { rotasSync } from './routes/sync.routes';
 
 export const app = express();
@@ -29,6 +30,7 @@ app.use('/propriedades', rotasPropriedades);
 app.use('/convites', rotasConvites);
 app.use('/lotes', rotasLotes);
 app.use('/sync', rotasSync);
+app.use('/publico', rotasPublico);
 
 app.use(rotaNaoEncontrada);
 app.use(tratarErros);

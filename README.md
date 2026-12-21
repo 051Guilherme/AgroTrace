@@ -231,6 +231,34 @@ O `GET /lotes/:id/verificar` é só para membros. Ele relê os eventos do lote n
 - Um lote sem eventos é considerado íntegro.
 - Para detectar alguém que recalculou a cadeia inteira, compare o `ultimo_hash` com o hash recebido por e-mail (etapa 10).
 
+### Etiqueta e página pública
+
+O `GET /lotes/:id/etiqueta` é só para membros. Ele devolve os dados para imprimir a etiqueta e grava uma linha em `etiquetas` a cada geração:
+- `cultura`, `variedade` e `propriedade` (nome e município);
+- `link`: `WEB_URL/l/<token_publico>`;
+- `qrcode`: imagem PNG de 512 px em data URL (`data:image/png;base64,…`), pronta para um `<img src>`, gerada pelo pacote `qrcode` sem serviço externo.
+
+O `GET /publico/lotes/:token` é público, sem login:
+
+```json
+{
+  "propriedade": { "nome": "Sítio Boa Vista", "municipio": "São Leopoldo" },
+  "lote": { "cultura": "Alface", "variedade": "Crespa", "criado_em": "…" },
+  "localizacao": { "latitude": -29.76, "longitude": -51.15 },
+  "linha_do_tempo": [{
+    "tipo": "adubacao", "data_evento": "…", "descricao": null, "quantidade": 10, "unidade": "kg",
+    "localizacao": null, "corrigido": true, "corrige": null, "motivo": null
+  }],
+  "selo": { "integra": true, "total_eventos": 4, "verificado_em": "…" }
+}
+```
+
+- A resposta é montada só com os campos acima. Nunca traz nomes, e-mails ou ids de membros, `client_uuid`, hashes nem o `dados_canonicos` inteiro.
+- Com `exibir_localizacao` falso, `localizacao` vem `null` e só o município aparece. Com verdadeiro, as coordenadas vêm arredondadas para 2 casas (~1 km). **A coordenada exata nunca sai da API.**
+- A linha do tempo é ordenada por `data_evento`. Um manejo corrigido vem com `corrigido: true`, e a correção traz `corrige` (tipo e data do original) e o `motivo`.
+- O selo recalcula a cadeia a cada consulta, mas não grava em `verificacoes_integridade`, para que visitas anônimas não encham a tabela.
+- Token inexistente ou mal formado: 404 "Lote não encontrado.".
+
 ## Pré-requisitos
 
 - [Node.js](https://nodejs.org/) 20 ou mais recente (a equipe usa a versão 24). Confira com `node -v`.
