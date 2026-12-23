@@ -14,6 +14,7 @@ import {
   TalhaoSync,
 } from '../schemas/sync.schema';
 import { montarCanonico } from '../utils/canonico';
+import { avisarDonos } from './email.service';
 import { calcularHash, HASH_INICIAL } from './hash.service';
 import { LinhaEvento, montarHistorico } from './lote.service';
 import * as propriedadeService from './propriedade.service';
@@ -212,7 +213,14 @@ async function gravarEvento(conexao: PoolConnection, evento: EventoSync, usuario
       hashAtual,
     ],
   );
-  return { client_uuid: evento.client_uuid, status: 'aceito', id: resultado.insertId, sequencia, hash_atual: hashAtual };
+  return {
+    client_uuid: evento.client_uuid,
+    status: 'aceito',
+    id: resultado.insertId,
+    lote_id: lote.id,
+    sequencia,
+    hash_atual: hashAtual,
+  };
 }
 
 function lerUuid(item: unknown) {
@@ -261,6 +269,10 @@ export async function enviar(dados: DadosSync, usuarioId: number) {
   const talhoes = await processar(dados.talhoes, esquemaTalhaoSync, gravarTalhao, usuarioId);
   const lotes = await processar(dados.lotes, esquemaLoteSync, gravarLote, usuarioId);
   const eventos = await processar(dados.eventos, esquemaEventoSync, gravarEvento, usuarioId);
+
+  const alterados = new Set(eventos.filter((evento) => evento.status === 'aceito').map((evento) => Number(evento.lote_id)));
+  avisarDonos([...alterados]).catch((erro) => console.error('Não foi possível avisar os donos por e-mail:', erro));
+
   return { talhoes, lotes, eventos };
 }
 
