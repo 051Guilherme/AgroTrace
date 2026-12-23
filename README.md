@@ -196,7 +196,7 @@ O `POST /sync` é a **única** rota que cria talhões, lotes e manejos, com ou s
   - `aceito`: gravado agora;
   - `ignorado`: já tinha chegado antes, nada é duplicado;
   - `recusado`: não foi gravado, e o `motivo` explica por quê.
-- Lotes aceitos ou ignorados voltam com `id` e `token_publico`; eventos voltam com `sequencia` e `hash_atual`.
+- Lotes aceitos ou ignorados voltam com `id` e `token_publico`; eventos voltam com `lote_id`, `sequencia` e `hash_atual`.
 - **Recusado** quando:
   - a pessoa não é membro da propriedade ("Você não é mais membro desta propriedade.");
   - o `autor_id` não é a pessoa conectada;
@@ -229,7 +229,7 @@ O `GET /lotes/:id/verificar` é só para membros. Ele relê os eventos do lote n
 - A verificação para no primeiro elo que não confere e informa a sequência em `sequencia_falha`.
 - Toda verificação é gravada em `verificacoes_integridade`.
 - Um lote sem eventos é considerado íntegro.
-- Para detectar alguém que recalculou a cadeia inteira, compare o `ultimo_hash` com o hash recebido por e-mail (etapa 10).
+- Para detectar alguém que recalculou a cadeia inteira, compare o `ultimo_hash` com o hash recebido por e-mail (veja "E-mail aos donos").
 
 ### Etiqueta e página pública
 
@@ -258,6 +258,22 @@ O `GET /publico/lotes/:token` é público, sem login:
 - A linha do tempo é ordenada por `data_evento`. Um manejo corrigido vem com `corrigido: true`, e a correção traz `corrige` (tipo e data do original) e o `motivo`.
 - O selo recalcula a cadeia a cada consulta, mas não grava em `verificacoes_integridade`, para que visitas anônimas não encham a tabela.
 - Token inexistente ou mal formado: 404 "Lote não encontrado.".
+
+### E-mail aos donos
+
+Depois de cada `POST /sync` que grava ao menos um manejo, cada **dono** das propriedades envolvidas recebe um e-mail. Para cada lote alterado, o e-mail traz:
+- a propriedade e o lote;
+- a sequência do último evento;
+- o último hash;
+- a data em que o evento chegou ao servidor.
+
+Detalhes do envio:
+- Cada dono recebe um e-mail por sincronização, mesmo que vários lotes tenham mudado.
+- Membros comuns não recebem.
+- O envio acontece depois da resposta, sem atrasar o celular. Se o servidor de e-mail falhar, a sincronização continua valendo e o erro fica no log da API.
+- Em desenvolvimento, com o Ethereal, a API mostra no terminal o link de prévia de cada e-mail.
+
+Esse e-mail é a cópia do hash **fora do servidor**. Se alguém com acesso ao banco reescrever a cadeia inteira, o `GET /lotes/:id/verificar` continua dando íntegro, mas o hash da mesma sequência deixa de bater com o do e-mail (teste T8).
 
 ## Pré-requisitos
 
@@ -313,6 +329,14 @@ O `GET /publico/lotes/:token` é público, sem login:
       ```powershell
       node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
       ```
+
+      Para os e-mails, use uma conta de teste do [Ethereal](https://ethereal.email): os e-mails não chegam a ninguém e ficam numa caixa de entrada só sua. Crie a conta no site (botão "Create Ethereal Account") ou, dentro de `api/`, com:
+
+      ```powershell
+      node -e "require('nodemailer').createTestAccount().then((c) => console.log(c.user, c.pass))"
+      ```
+
+      e copie o usuário e a senha para `SMTP_USER` e `SMTP_PASS`.
 
       O `.env` nunca vai para o GitHub. Se alguma variável estiver faltando ou errada, a API não liga e mostra qual é.
 
