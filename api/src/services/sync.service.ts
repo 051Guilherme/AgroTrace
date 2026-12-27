@@ -265,15 +265,20 @@ async function processar<T>(
   return resultados;
 }
 
-export async function enviar(dados: DadosSync, usuarioId: number) {
+export async function gravar(dados: DadosSync, usuarioId: number) {
   const talhoes = await processar(dados.talhoes, esquemaTalhaoSync, gravarTalhao, usuarioId);
   const lotes = await processar(dados.lotes, esquemaLoteSync, gravarLote, usuarioId);
   const eventos = await processar(dados.eventos, esquemaEventoSync, gravarEvento, usuarioId);
+  return { talhoes, lotes, eventos };
+}
 
-  const alterados = new Set(eventos.filter((evento) => evento.status === 'aceito').map((evento) => Number(evento.lote_id)));
+export async function enviar(dados: DadosSync, usuarioId: number) {
+  const resultado = await gravar(dados, usuarioId);
+
+  const alterados = new Set(resultado.eventos.filter((evento) => evento.status === 'aceito').map((evento) => Number(evento.lote_id)));
   avisarDonos([...alterados]).catch((erro) => console.error('Não foi possível avisar os donos por e-mail:', erro));
 
-  return { talhoes, lotes, eventos };
+  return resultado;
 }
 
 export async function baixar(usuarioId: number) {

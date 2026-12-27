@@ -358,6 +358,24 @@ Esse e-mail é a cópia do hash **fora do servidor**. Se alguém com acesso ao b
       | `{"api":"ok","banco":"indisponível"}` (HTTP 503) | API no ar, mas sem acesso ao MySQL: conferir o serviço e o `.env` |
       | página não abre | API desligada ou em outra porta |
 
+   5. (Opcional) Carregar os dados de exemplo. Preencher `SEED_SENHA` no `.env` (8 caracteres ou mais) e rodar:
+
+      ```powershell
+      npm run seed
+      ```
+
+      Cria o **Sítio Boa Vista**, o mesmo do protótipo, com 3 pessoas, 3 talhões, 3 lotes e 13 manejos:
+
+      | Conta | Papel |
+      |---|---|
+      | `joao@example.com` | dono |
+      | `maria@example.com` | membro |
+      | `pedro@example.com` | membro |
+
+      As três entram com a senha de `SEED_SENHA`. Os lotes são tomate cereja (6 manejos, já colhido), alface crespa (5) e couve manteiga (2); tomate e alface têm uma correção. Os manejos passam pelas mesmas funções do `POST /sync`, e a cadeia de cada lote é verificada no fim. O seed não envia e-mails.
+
+      Rodar de novo com os dados já no banco dá "Este e-mail já está cadastrado." e não duplica nada. Para recomeçar, apague o banco e rode os dois scripts SQL antes. É só para desenvolvimento e apresentação: as contas têm todas a mesma senha.
+
    Scripts da API:
 
    | Comando | O que faz |
@@ -365,6 +383,7 @@ Esse e-mail é a cópia do hash **fora do servidor**. Se alguém com acesso ao b
    | `npm run dev` | liga a API e reinicia sozinha a cada alteração no código |
    | `npm run build` | compila o TypeScript para a pasta `dist/` |
    | `npm start` | roda a versão compilada (`dist/server.js`) |
+   | `npm run seed` | carrega os dados de exemplo (Sítio Boa Vista) |
 
 4. Front-end: *(etapa 12)*
 5. Testar no celular com túnel HTTPS: *(etapa 13)*
