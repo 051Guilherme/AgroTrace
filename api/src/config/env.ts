@@ -27,6 +27,8 @@ const esquemaEnv = z.object({
   SMTP_USER: z.string().min(1),
   SMTP_PASS: z.string().min(1),
   EMAIL_FROM: z.string().min(1),
+
+  SEED_SENHA: z.string().min(8).max(72).optional(),
 });
 
 const resultado = esquemaEnv.safeParse(process.env);
