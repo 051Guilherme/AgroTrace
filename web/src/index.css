@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-creme font-sans text-texto antialiased;
+  }
+}
+
+@layer components {
+  .botao {
+    @apply flex min-h-12 w-full items-center justify-center rounded-xl bg-verde px-4 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde disabled:opacity-60;
+  }
+
+  .botao-claro {
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-verde bg-white px-4 font-semibold text-verde focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde;
+  }
+
+  .cartao {
+    @apply rounded-2xl border border-borda bg-white;
+  }
+}

@@ -385,7 +385,48 @@ Esse e-mail é a cópia do hash **fora do servidor**. Se alguém com acesso ao b
    | `npm start` | roda a versão compilada (`dist/server.js`) |
    | `npm run seed` | carrega os dados de exemplo (Sítio Boa Vista) |
 
-4. Front-end: *(etapa 12)*
+4. Rodar o front-end:
+
+   1. Com a API ligada, abrir outro terminal e instalar as dependências:
+
+      ```powershell
+      cd web
+      npm install
+      ```
+
+   2. Criar o `.env` a partir do modelo. `VITE_API_URL` é o endereço da API:
+
+      ```powershell
+      Copy-Item .env.example .env
+      ```
+
+   3. Ligar o front-end e abrir <http://localhost:5173>:
+
+      ```powershell
+      npm run dev
+      ```
+
+   Telas:
+
+   | Endereço | Tela |
+   |---|---|
+   | `/entrar` | Entrar |
+   | `/criar-conta` | Criar conta |
+   | `/` | Meus lotes, com seletor quando a pessoa está em mais de uma propriedade |
+   | `/lotes/:uuid` | Lote e histórico: verifica a cadeia ao abrir e mostra os manejos, do mais recente ao mais antigo, com autor, correções e hash |
+   | `/lotes/novo` | Novo lote, já com o manejo de plantio |
+   | `/talhoes/novo` | Novo talhão, com a localização pelo GPS ou digitada |
+   | `/lotes/:uuid/manejo` | Registrar manejo |
+   | `/lotes/:uuid/corrigir/:evento` | Corrigir manejo, com motivo obrigatório |
+   | `/lotes/:uuid/etiqueta` | Etiqueta QR, com Imprimir e Compartilhar |
+   | `/propriedade` | Minha propriedade: membros e, para donos, mudar papel, remover e gerar convite |
+   | `/propriedade/editar` | Editar propriedade (donos) |
+   | `/propriedades/nova` | Nova propriedade |
+   | `/convite` | Entrar com código |
+   | `/l/:token` | Página pública, sem login: selo, linha do tempo e mapa da região aproximada (ou só o município, se a propriedade não exibe a localização) |
+
+   A sessão fica guardada no navegador até a pessoa sair ou o token expirar. As telas ainda precisam de internet: o uso offline entra na etapa 13.
+
 5. Testar no celular com túnel HTTPS: *(etapa 13)*
 
 ## Testes
