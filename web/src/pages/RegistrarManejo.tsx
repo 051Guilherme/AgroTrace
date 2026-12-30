@@ -21,7 +21,7 @@ export function RegistrarManejo() {
         {encontrado && (
           <>
             <p className="cartao p-4">
-              <strong>{nomeDoLote(lote)}</strong> · Lote {lote.id}
+              <strong>{nomeDoLote(lote)}</strong> · {lote.id ? `Lote ${lote.id}` : 'Aguardando envio'}
               {original && (
                 <span className="mt-1 block text-suave">
                   Corrigindo o manejo {original.sequencia}: {NOMES_TIPO[original.tipo]} de{' '}

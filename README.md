@@ -32,7 +32,7 @@ agrotrace/
 │   ├── database/                    → scripts SQL e seed
 │   └── src/                         → código da API
 └── web/                             → front-end (PWA)
-    ├── public/                      → logo, ícones e manifesto
+    ├── public/                      → logo, ícones, manifesto e service worker (sw.js)
     └── src/                         → telas, componentes e serviços
 ```
 
@@ -88,6 +88,23 @@ O código usa só caracteres fáceis de ler (sem `0`/`O` e `1`/`I`). Código ine
 - A etiqueta com QR Code só aparece depois que o lote sincroniza, porque o código público é gerado no servidor. Antes disso a tela mostra "Etiqueta disponível após sincronizar".
 - Se o envio falhar (sem rede ou login vencido), a fila nunca é apagada. Itens recusados pela API (por exemplo, de quem foi removido da propriedade) saem da fila e aparecem como "não enviados", com o motivo.
 - Duas pessoas registrando no mesmo lote não é conflito: cada evento entra na cadeia na ordem de chegada, e a linha do tempo é ordenada pela data do manejo.
+
+Como funciona no código do front-end:
+
+| Arquivo | Papel |
+|---|---|
+| `public/sw.js` | service worker: guarda a página, o JavaScript, o CSS e os ícones, para o app abrir sem internet. Busca a página na rede primeiro, para pegar versões novas |
+| `public/manifest.webmanifest` | nome, cores e ícones, para instalar o app na tela inicial |
+| `src/services/banco.ts` | IndexedDB, com a `fila` (itens a enviar e recusados) e as `copias` (último `GET /sync` de cada usuário) |
+| `src/services/pendentes.ts` | junta a cópia e a fila, para o registro aparecer na tela na hora |
+| `src/contexts/DadosContext.tsx` | grava na fila, envia e atualiza a cópia |
+
+- Todo registro passa pela fila, com ou sem internet. O envio acontece ao salvar, ao abrir o app, ao voltar para ele, quando a rede volta e a cada minuto enquanto houver pendências. O app precisa estar aberto.
+- Um item só sai da fila depois que o servidor respondeu e a cópia nova foi gravada. Se a resposta se perder, ele é enviado de novo e a API o ignora, sem duplicar.
+- A fila vai em partes de até 100 itens, na ordem em que foram criados.
+- Ao tocar em **Sair**, a cópia dos dados é apagada, mas a fila fica guardada até a mesma pessoa entrar de novo.
+- A fila existe só naquele navegador: limpar os dados do site apaga o que ainda não foi enviado.
+- A verificação da cadeia, a etiqueta e a página pública precisam de internet.
 
 ## Rotas da API
 
@@ -423,11 +440,42 @@ Esse e-mail é a cópia do hash **fora do servidor**. Se alguém com acesso ao b
    | `/propriedade/editar` | Editar propriedade (donos) |
    | `/propriedades/nova` | Nova propriedade |
    | `/convite` | Entrar com código |
+   | `/envio` | Registros para enviar e não enviados, com o motivo da recusa |
    | `/l/:token` | Página pública, sem login: selo, linha do tempo e mapa da região aproximada (ou só o município, se a propriedade não exibe a localização) |
 
-   A sessão fica guardada no navegador até a pessoa sair ou o token expirar. As telas ainda precisam de internet: o uso offline entra na etapa 13.
+   A sessão fica guardada no navegador até a pessoa sair ou o token expirar. O service worker só é ligado na versão compilada. Para testar sem internet no computador:
 
-5. Testar no celular com túnel HTTPS: *(etapa 13)*
+   ```powershell
+   npm run build
+   ```
+
+   ```powershell
+   npm run preview
+   ```
+
+   Abra <http://localhost:5173>, entre e desligue a rede em *DevTools → Network → Offline*.
+
+5. Testar no celular com túnel HTTPS. GPS, câmera e service worker só funcionam em HTTPS ou `localhost`:
+
+   1. Instalar o [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/), que cria um endereço HTTPS temporário, sem conta:
+
+      ```powershell
+      winget install --id Cloudflare.cloudflared
+      ```
+
+   2. Em `web/.env`, usar `VITE_API_URL=/api`. O Vite repassa `/api` para a API em `localhost:3333`, e um túnel só atende os dois. Depois, dentro de `web/`, rodar `npm run build` e `npm run preview`.
+
+   3. Em outro terminal, abrir o túnel. Ele mostra um endereço como `https://exemplo.trycloudflare.com`:
+
+      ```powershell
+      cloudflared tunnel --url http://localhost:5173
+      ```
+
+   4. Em `api/.env`, colocar esse endereço em `WEB_URL` e reiniciar a API, para o QR Code da etiqueta apontar para o túnel.
+
+   5. Abrir o endereço no celular. Para instalar, usar *Adicionar à tela inicial* no menu do navegador.
+
+   O endereço muda a cada vez que o túnel é aberto. Enquanto ele estiver aberto, qualquer pessoa com o endereço chega ao sistema: feche com `Ctrl+C` ao terminar e volte os dois `.env` ao normal.
 
 ## Testes
 

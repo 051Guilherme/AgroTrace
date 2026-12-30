@@ -12,7 +12,7 @@ export function useApi() {
         return await chamarApi<T>(caminho, { ...opcoes, token });
       } catch (erro) {
         if (erro instanceof ErroApi && erro.status === 401) {
-          sair(erro.message);
+          sair(`${erro.message} Os registros não enviados continuam guardados neste aparelho.`);
         }
         throw erro;
       }

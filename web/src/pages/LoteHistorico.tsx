@@ -42,22 +42,30 @@ export function LoteHistorico() {
       <main className="mx-auto max-w-md space-y-4 px-5 py-6">
         <AvisoCarga />
         <dl className="cartao grid grid-cols-2 gap-4 p-4">
-          <Dado rotulo="Lote" valor={lote.id} />
+          <Dado rotulo="Lote" valor={lote.id ?? 'Aguardando envio'} />
           <Dado rotulo="Talhão" valor={talhao?.nome} />
           <Dado rotulo="Propriedade" valor={propriedade.nome} />
           <Dado rotulo="Plantio" valor={plantio && formatarData(plantio.data_evento)} />
         </dl>
 
-        <SeloCadeia key={lote.historico.length} loteId={lote.id} />
+        {lote.id ? (
+          <SeloCadeia key={lote.historico.filter((evento) => evento.hash_atual).length} loteId={lote.id} />
+        ) : (
+          <p className="rounded-2xl bg-dourado/20 p-4 text-sm">
+            Este lote ainda está só neste aparelho. A cadeia e a etiqueta ficam disponíveis após sincronizar.
+          </p>
+        )}
 
-        <div className="grid grid-cols-[3fr_2fr] gap-3">
+        <div className={lote.id ? 'grid grid-cols-[3fr_2fr] gap-3' : ''}>
           <Link to={`/lotes/${lote.client_uuid}/manejo`} className="botao">
             Registrar manejo
           </Link>
-          <Link to={`/lotes/${lote.client_uuid}/etiqueta`} className="botao-claro">
-            <Icone nome="qrcode" />
-            Etiqueta
-          </Link>
+          {lote.id && (
+            <Link to={`/lotes/${lote.client_uuid}/etiqueta`} className="botao-claro">
+              <Icone nome="qrcode" />
+              Etiqueta
+            </Link>
+          )}
         </div>
 
         <section>

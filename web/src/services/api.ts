@@ -25,6 +25,7 @@ export async function chamarApi<T>(caminho: string, { metodo = 'GET', corpo, tok
         ...(token && { Authorization: `Bearer ${token}` }),
       },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      signal: AbortSignal.timeout(30000),
     });
   } catch {
     throw new ErroApi(0, 'Sem conexão com o servidor. Confira a internet e tente de novo.');

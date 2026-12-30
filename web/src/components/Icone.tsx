@@ -11,6 +11,7 @@ const DESENHOS = {
   imprimir: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
   compartilhar: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8',
   local: 'M12 21s7-6 7-11.500a7 7 0 0 0-14 0C5 15 12 21 12 21ZM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z',
+  relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',
   certo: 'M5 12.500l4.500 4.500L19 7.500',
 };
 

@@ -1,8 +1,11 @@
 import { useDados } from '../contexts/DadosContext';
 
 export function AvisoCarga() {
-  const { propriedades, erro, carregar } = useDados();
-  if (erro) {
+  const { propriedades, erro, sincronizando, carregar } = useDados();
+  if (propriedades) {
+    return null;
+  }
+  if (erro && !sincronizando) {
     return (
       <div role="alert" className="cartao mt-4 space-y-3 p-4">
         <p>{erro}</p>
@@ -12,5 +15,5 @@ export function AvisoCarga() {
       </div>
     );
   }
-  return propriedades ? null : <p className="mt-2 text-suave">Carregando…</p>;
+  return <p className="mt-2 text-suave">Carregando…</p>;
 }
