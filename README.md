@@ -300,8 +300,6 @@ Esse e-mail é a cópia do hash **fora do servidor**. Se alguém com acesso ao b
 
 ## Como rodar
 
-> Esta seção é completada a cada etapa do desenvolvimento.
-
 1. Clonar o repositório:
 
    ```bash
@@ -479,7 +477,155 @@ Esse e-mail é a cópia do hash **fora do servidor**. Se alguém com acesso ao b
 
 ## Testes
 
-Os testes T1 a T11 da seção 5.1 do artigo são a referência de "pronto". O roteiro de cada um será escrito na etapa 14.
+Os testes T1 a T11 da seção 5.1 do artigo são a referência de "pronto". O resultado de cada um vai na coluna "Resultado obtido" do artigo.
+
+### Preparação
+
+- Banco com os dados de exemplo (`npm run seed`) e a API ligada (`npm run dev`, em `api/`).
+- Site na versão compilada (`npm run build` e `npm run preview`, em `web/`), aberto em <http://localhost:5173>.
+- Contas de exemplo: `joao@example.com` (dono), `maria@example.com` e `pedro@example.com` (membros), com a senha de `SEED_SENHA`.
+- Duas pessoas ao mesmo tempo no mesmo computador: uma na janela normal e outra na anônima.
+- "Desligar a rede" no computador: *DevTools (F12) → Network → Offline*. No celular, modo avião.
+- Os testes T2 e T8 alteram o banco pelo MySQL Workbench. Faça só com dados de exemplo e siga até o fim, para o banco voltar ao normal. As consultas de cada teste usam a mesma aba, por causa da variável `@lote`.
+
+### T1: cadeia íntegra
+
+1. Entrar como Maria e criar um lote novo. Ele já nasce com o plantio, que é o 1º manejo.
+2. Registrar mais 9 manejos nesse lote.
+3. Voltar ao lote: a cadeia é verificada ao abrir.
+
+**Esperado:** "Cadeia íntegra · 10 elos conferidos".
+
+### T2: adulteração
+
+1. Abrir o lote Couve Manteiga e conferir que a cadeia está íntegra.
+2. No Workbench, tentar alterar o manejo 2. O gatilho recusa com "Eventos não podem ser alterados":
+
+   ```sql
+   USE agrotrace;
+   SET @lote = (SELECT MAX(id) FROM lotes WHERE cultura = 'Couve');
+   UPDATE eventos_lote SET dados_canonicos = REPLACE(dados_canonicos, '30 minutos', '90 minutos') WHERE lote_id = @lote AND sequencia = 2;
+   ```
+
+3. Remover o gatilho e alterar de novo:
+
+   ```sql
+   DROP TRIGGER trg_eventos_lote_bloqueia_update;
+   UPDATE eventos_lote SET dados_canonicos = REPLACE(dados_canonicos, '30 minutos', '90 minutos') WHERE lote_id = @lote AND sequencia = 2;
+   ```
+
+4. Recarregar a página do lote.
+
+**Esperado:** "Cadeia alterada no manejo 2". A página pública do lote mostra "Registros alterados".
+
+5. Desfazer a alteração e executar `api/database/02_gatilhos.sql`, que recria o gatilho. O lote volta a ficar íntegro:
+
+   ```sql
+   UPDATE eventos_lote SET dados_canonicos = REPLACE(dados_canonicos, '90 minutos', '30 minutos') WHERE lote_id = @lote AND sequencia = 2;
+   ```
+
+### T3: registro offline
+
+1. Entrar como Maria, esperar "Meus lotes" carregar e desligar a rede.
+2. Criar um talhão e, nele, um lote.
+3. Registrar um manejo com a data de hoje e depois outro com uma data anterior.
+4. Recarregar a página: tudo continua lá, com "5 para enviar" no topo (talhão, lote, plantio e 2 manejos) e "Aguardando envio · sem hash ainda". A etiqueta ainda não aparece.
+5. Religar a rede.
+
+**Esperado:** o aviso some sozinho, os 3 manejos ganham hash, o botão Etiqueta aparece e o histórico segue a data do manejo, não a ordem de registro.
+
+### T4: reenvio
+
+1. Com o DevTools aberto em *Network*, registrar um manejo.
+2. Na lista, clicar com o botão direito na requisição `sync` do tipo POST e escolher *Copy → Copy as fetch*.
+3. Colar no *Console* e apertar Enter. É o mesmo envio, repetido.
+4. Abrir a nova requisição `sync` em *Network → Response* e recarregar o lote.
+
+**Esperado:** a resposta traz `"status":"ignorado"`, e o manejo aparece uma vez só no histórico.
+
+### T5: leitura do QR Code
+
+1. Abrir o túnel HTTPS (item 5 de "Como rodar"), com `WEB_URL` no endereço do túnel.
+2. Abrir a etiqueta de um lote e lê-la com a câmera de pelo menos dois celulares diferentes, na tela e impressa.
+
+**Esperado:** a página pública abre sem login, com a linha do tempo, o selo e o mapa. Anotar modelo e navegador de cada celular.
+
+### T6: usabilidade
+
+Aplicar com pelo menos 3 pessoas de fora da equipe, de preferência produtores, uma por vez e no celular. Explicar que o teste é do aplicativo e não da pessoa, pedir autorização e não anotar nomes. Ler a tarefa e não ajudar.
+
+| Tarefa | Concluída quando |
+|---|---|
+| Criar a conta e uma propriedade | "Meus lotes" aparece |
+| Criar um talhão e um lote | o lote aparece na lista |
+| Registrar uma adubação de 10 kg | o manejo aparece no histórico |
+| Corrigir a adubação para 100 kg | a correção aparece com o motivo |
+| Mostrar a etiqueta do lote | o QR Code está na tela |
+
+**Esperado:** tarefas concluídas sem ajuda. Para cada pessoa, anotar concluiu ou não, tempo e onde travou.
+
+### T7: correção
+
+1. Registrar uma adubação de 10 kg.
+2. No histórico, tocar em **Corrigir** nesse manejo, informar 100 kg e o motivo.
+3. Abrir a página pública pelo link da etiqueta.
+
+**Esperado:** o original continua no histórico, riscado e com "Corrigido pelo manejo N"; a correção mostra 100 kg e o motivo; a cadeia está íntegra. A página pública mostra "Corrigido pelo produtor · registro original preservado".
+
+### T8: reescrita da cadeia
+
+1. Registrar um manejo no lote Alface Crespa. João, o dono, recebe o e-mail; o link de prévia aparece no terminal da API. Anotar a sequência e o último hash.
+2. No Workbench, remover o gatilho, alterar o manejo 3 e recalcular a cadeia inteira, como faria alguém com acesso ao banco:
+
+   ```sql
+   USE agrotrace;
+   SET @lote = (SELECT MAX(id) FROM lotes WHERE cultura = 'Alface');
+   DROP TRIGGER trg_eventos_lote_bloqueia_update;
+   UPDATE eventos_lote SET dados_canonicos = REPLACE(dados_canonicos, 'Capina manual', 'Capina quimica') WHERE lote_id = @lote AND sequencia = 3;
+   SET @hash = REPEAT('0', 64);
+   UPDATE eventos_lote SET hash_anterior = @hash, hash_atual = (@hash := SHA2(CONCAT(@hash, dados_canonicos), 256)) WHERE lote_id = @lote ORDER BY sequencia;
+   ```
+
+3. Recarregar o lote: a tela mostra "Cadeia íntegra", porque a cadeia foi refeita por inteiro.
+4. Comparar o último hash com o do e-mail, na mesma sequência:
+
+   ```sql
+   SELECT sequencia, hash_atual FROM eventos_lote WHERE lote_id = @lote ORDER BY sequencia DESC LIMIT 1;
+   ```
+
+**Esperado:** os hashes são diferentes, e isso denuncia a reescrita que a verificação sozinha não vê.
+
+5. Desfazer, recalcular e executar `api/database/02_gatilhos.sql`. O último hash volta a ser o do e-mail:
+
+   ```sql
+   UPDATE eventos_lote SET dados_canonicos = REPLACE(dados_canonicos, 'Capina quimica', 'Capina manual') WHERE lote_id = @lote AND sequencia = 3;
+   SET @hash = REPEAT('0', 64);
+   UPDATE eventos_lote SET hash_anterior = @hash, hash_atual = (@hash := SHA2(CONCAT(@hash, dados_canonicos), 256)) WHERE lote_id = @lote ORDER BY sequencia;
+   ```
+
+### T9: privacidade
+
+1. Abrir a página pública de um lote com o DevTools em *Network* e ver a resposta da requisição `publico/lotes/…`.
+2. Procurar os nomes e e-mails dos membros e a coordenada completa do talhão.
+3. Como João, em *Minha propriedade → Editar*, desligar a exibição da localização e recarregar a página pública. No fim, ligar de novo.
+
+**Esperado:** nenhum nome, e-mail ou id de membro; latitude e longitude com 2 casas. Com a exibição desligada, `"localizacao":null` e só o município na tela.
+
+### T10: dois membros no mesmo lote
+
+1. Entrar como Maria numa janela e como Pedro na anônima. Desligar a rede nas duas.
+2. Cada um registra um manejo no lote Couve Manteiga.
+3. Religar a rede de Maria e esperar o envio. Só depois, religar a de Pedro.
+
+**Esperado:** os dois manejos aparecem, cada um com seu autor, e a cadeia está íntegra.
+
+### T11: membro removido
+
+1. Entrar como Pedro na janela anônima, desligar a rede e registrar um manejo.
+2. Na outra janela, João remove Pedro em *Minha propriedade*.
+3. Religar a rede de Pedro.
+
+**Esperado:** o manejo aparece em "Não enviados", com "Você não é mais membro desta propriedade.", e não existe no histórico visto por João. Para continuar os testes, João gera um convite e Pedro entra de novo com o código.
 
 ## Limitações conhecidas
 
