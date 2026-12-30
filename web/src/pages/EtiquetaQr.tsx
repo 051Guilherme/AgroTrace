@@ -14,7 +14,8 @@ export function EtiquetaQr() {
   const { uuid } = useParams();
   const api = useApi();
   const { propriedades } = useDados();
-  const loteId = useLote(uuid)?.lote.id;
+  const encontrado = useLote(uuid);
+  const loteId = encontrado?.lote.id;
   const [etiqueta, setEtiqueta] = useState<Etiqueta | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -44,8 +45,12 @@ export function EtiquetaQr() {
     <>
       <Topo titulo="Etiqueta do lote" voltar={`/lotes/${uuid}`} />
       <main className="mx-auto max-w-md space-y-4 px-5 py-6 print:m-0 print:p-0">
-        {!loteId && <AvisoCarga />}
-        {!loteId && propriedades && <p className="cartao p-4 text-suave">Lote não encontrado.</p>}
+        <AvisoCarga />
+        {propriedades && !loteId && (
+          <p className="cartao p-4 text-suave">
+            {encontrado ? 'Etiqueta disponível após sincronizar.' : 'Lote não encontrado.'}
+          </p>
+        )}
 
         {erro && (
           <div role="alert" className="cartao space-y-3 p-4">

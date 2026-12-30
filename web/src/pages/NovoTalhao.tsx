@@ -9,12 +9,10 @@ import { Topo } from '../components/Topo';
 import { useDados } from '../contexts/DadosContext';
 import { useEnvio } from '../hooks/useEnvio';
 import { useLocalizacao } from '../hooks/useLocalizacao';
-import { useSync } from '../hooks/useSync';
 
 export function NovoTalhao() {
-  const { propriedades, propriedade } = useDados();
+  const { propriedades, propriedade, guardar } = useDados();
   const navegar = useNavigate();
-  const sincronizar = useSync();
   const { enviando, erro, enviar } = useEnvio();
   const { posicao, buscando, erro: erroLocal, capturar } = useLocalizacao();
   const [clientUuid] = useState(() => crypto.randomUUID());
@@ -32,17 +30,18 @@ export function NovoTalhao() {
     evento.preventDefault();
     const nome = String(new FormData(evento.currentTarget).get('nome'));
     enviar(async () => {
-      await sincronizar({
-        talhoes: [
-          {
+      await guardar([
+        {
+          lista: 'talhoes',
+          item: {
             client_uuid: clientUuid,
             propriedade_id: propriedade!.id,
             nome,
             latitude: Number(latitude),
             longitude: Number(longitude),
           },
-        ],
-      });
+        },
+      ]);
       navegar('/lotes/novo', { replace: true, state: { talhao: clientUuid } });
     });
   }

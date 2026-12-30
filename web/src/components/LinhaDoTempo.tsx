@@ -24,6 +24,7 @@ export function LinhaDoTempo({ loteUuid, historico }: { loteUuid: string; histor
           unidade={evento.unidade}
           motivo={evento.motivo}
           corrigido={evento.corrigido_por.length > 0}
+          pendente={!evento.hash_atual}
         >
           {evento.autor.nome && (
             <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-verde">
@@ -45,9 +46,16 @@ export function LinhaDoTempo({ loteUuid, historico }: { loteUuid: string; histor
               Corrigido pelo manejo {evento.corrigido_por.map((uuid) => sequencias.get(uuid)).join(', ')}
             </p>
           )}
-          <p className="mt-2 font-mono text-xs text-suave" title={evento.hash_atual}>
-            hash {evento.hash_atual.slice(0, 4)}…{evento.hash_atual.slice(-4)}
-          </p>
+          {evento.hash_atual ? (
+            <p className="mt-2 font-mono text-xs text-suave" title={evento.hash_atual}>
+              hash {evento.hash_atual.slice(0, 4)}…{evento.hash_atual.slice(-4)}
+            </p>
+          ) : (
+            <p className="mt-2 flex w-fit items-center gap-1.5 rounded-lg bg-dourado/30 px-2 py-0.5 text-sm font-semibold">
+              <Icone nome="relogio" className="h-4 w-4" />
+              Aguardando envio · sem hash ainda
+            </p>
+          )}
         </ItemTempo>
       ))}
     </ol>

@@ -1,12 +1,14 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { DadosProvider } from './contexts/DadosContext';
 import { useSessao } from './contexts/SessaoContext';
+import { Usuario } from './types';
 import { CriarConta } from './pages/CriarConta';
 import { EditarPropriedade } from './pages/EditarPropriedade';
 import { Entrar } from './pages/Entrar';
 import { EntrarComCodigo } from './pages/EntrarComCodigo';
 import { EtiquetaQr } from './pages/EtiquetaQr';
 import { LoteHistorico } from './pages/LoteHistorico';
+import { Envio } from './pages/Envio';
 import { MeusLotes } from './pages/MeusLotes';
 import { MinhaPropriedade } from './pages/MinhaPropriedade';
 import { NovaPropriedade } from './pages/NovaPropriedade';
@@ -25,9 +27,9 @@ function RotasDeAcesso() {
   );
 }
 
-function RotasDoProdutor() {
+function RotasDoProdutor({ usuario }: { usuario: Usuario }) {
   return (
-    <DadosProvider>
+    <DadosProvider usuario={usuario}>
       <Routes>
         <Route path="/" element={<MeusLotes />} />
         <Route path="/lotes/novo" element={<NovoLote />} />
@@ -39,6 +41,7 @@ function RotasDoProdutor() {
         <Route path="/propriedade" element={<MinhaPropriedade />} />
         <Route path="/propriedade/editar" element={<EditarPropriedade />} />
         <Route path="/propriedades/nova" element={<NovaPropriedade />} />
+        <Route path="/envio" element={<Envio />} />
         <Route path="/convite" element={<EntrarComCodigo />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -52,7 +55,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/l/:token" element={<PaginaPublica />} />
-      <Route path="*" element={sessao ? <RotasDoProdutor /> : <RotasDeAcesso />} />
+      <Route path="*" element={sessao ? <RotasDoProdutor usuario={sessao.usuario} /> : <RotasDeAcesso />} />
     </Routes>
   );
 }

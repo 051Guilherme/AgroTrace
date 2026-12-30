@@ -10,15 +10,18 @@ interface Props {
   unidade: string | null;
   motivo: string | null;
   corrigido: boolean;
+  pendente?: boolean;
   children?: ReactNode;
 }
 
-export function ItemTempo({ numero, titulo, data, descricao, quantidade, unidade, motivo, corrigido, children }: Props) {
+export function ItemTempo({ numero, titulo, data, descricao, quantidade, unidade, motivo, corrigido, pendente, children }: Props) {
   const Valor = corrigido ? 'del' : 'strong';
   return (
     <li className="group flex gap-3">
       <div className="flex flex-col items-center">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-verde text-sm font-semibold text-white">
+        <span
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-white ${pendente ? 'bg-pendente' : 'bg-verde'}`}
+        >
           {numero}
         </span>
         <span className="w-0.5 grow bg-borda group-last:hidden" />

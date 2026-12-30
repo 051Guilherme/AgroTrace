@@ -20,21 +20,18 @@ export interface Membro {
 }
 
 export interface Talhao {
-  id: number;
+  id: number | null;
   client_uuid: string;
   nome: string;
   latitude: number;
   longitude: number;
-  criado_em: string;
 }
 
 export interface Evento {
-  id: number;
   client_uuid: string;
   sequencia: number;
   tipo: TipoEvento;
   data_evento: string;
-  sincronizado_em: string;
   autor: { id: number; nome: string | null };
   descricao: string | null;
   quantidade: number | null;
@@ -44,19 +41,15 @@ export interface Evento {
   motivo: string | null;
   corrige_evento_uuid: string | null;
   corrigido_por: string[];
-  hash_atual: string;
+  hash_atual: string | null;
 }
 
 export interface Lote {
-  id: number;
+  id: number | null;
   client_uuid: string;
-  talhao_id: number;
   talhao_uuid: string;
   cultura: string;
   variedade: string | null;
-  token_publico: string;
-  criado_por: number;
-  criado_em: string;
   historico: Evento[];
 }
 
@@ -117,24 +110,47 @@ export interface ConviteGerado {
   expira_em: string;
 }
 
-export interface EnvioSync {
-  talhoes?: { client_uuid: string; propriedade_id: number; nome: string; latitude: number; longitude: number }[];
-  lotes?: { client_uuid: string; talhao_uuid: string; cultura: string; variedade: string | null }[];
-  eventos?: {
-    client_uuid: string;
-    lote_uuid: string;
-    autor_id: number;
-    tipo: TipoEvento;
-    corrige_evento_uuid?: string | null;
-    data_evento: string;
-    descricao?: string | null;
-    quantidade?: number | null;
-    unidade?: string | null;
-    latitude?: number | null;
-    longitude?: number | null;
-    motivo?: string | null;
-  }[];
+export interface TalhaoEnvio {
+  client_uuid: string;
+  propriedade_id: number;
+  nome: string;
+  latitude: number;
+  longitude: number;
 }
+
+export interface LoteEnvio {
+  client_uuid: string;
+  talhao_uuid: string;
+  cultura: string;
+  variedade: string | null;
+}
+
+export interface EventoEnvio {
+  client_uuid: string;
+  lote_uuid: string;
+  autor_id: number;
+  tipo: TipoEvento;
+  corrige_evento_uuid: string | null;
+  data_evento: string;
+  descricao: string | null;
+  quantidade: number | null;
+  unidade: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  motivo: string | null;
+}
+
+export type NovoItem =
+  | { lista: 'talhoes'; item: TalhaoEnvio }
+  | { lista: 'lotes'; item: LoteEnvio }
+  | { lista: 'eventos'; item: EventoEnvio };
+
+export type ItemFila = NovoItem & {
+  ordem: number;
+  usuario_id: number;
+  client_uuid: string;
+  motivo: string | null;
+};
 
 export interface ItemSync {
   client_uuid: string | null;

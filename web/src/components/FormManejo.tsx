@@ -1,9 +1,9 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useDados } from '../contexts/DadosContext';
 import { useSessao } from '../contexts/SessaoContext';
 import { useEnvio } from '../hooks/useEnvio';
 import { useLocalizacao } from '../hooks/useLocalizacao';
-import { useSync } from '../hooks/useSync';
 import { dataDeHoje, dataParaIso } from '../services/formato';
 import { Evento, Lote, TipoEvento } from '../types';
 import { AreaTexto } from './AreaTexto';
@@ -23,7 +23,7 @@ const TIPOS: { tipo: TipoEvento; rotulo: string }[] = [
 export function FormManejo({ lote, original }: { lote: Lote; original?: Evento }) {
   const { sessao } = useSessao();
   const navegar = useNavigate();
-  const sincronizar = useSync();
+  const { guardar } = useDados();
   const { enviando, erro, enviar } = useEnvio();
   const { posicao, buscando, erro: erroLocal, capturar } = useLocalizacao();
   const [clientUuid] = useState(() => crypto.randomUUID());
@@ -40,9 +40,10 @@ export function FormManejo({ lote, original }: { lote: Lote; original?: Evento }
     const formulario = new FormData(evento.currentTarget);
     const texto = (nome: string) => String(formulario.get(nome) ?? '');
     enviar(async () => {
-      await sincronizar({
-        eventos: [
-          {
+      await guardar([
+        {
+          lista: 'eventos',
+          item: {
             client_uuid: clientUuid,
             lote_uuid: lote.client_uuid,
             autor_id: sessao!.usuario.id,
@@ -56,8 +57,8 @@ export function FormManejo({ lote, original }: { lote: Lote; original?: Evento }
             longitude: posicao?.longitude ?? null,
             motivo: texto('motivo') || null,
           },
-        ],
-      });
+        },
+      ]);
       navegar(`/lotes/${lote.client_uuid}`, { replace: true });
     });
   }
